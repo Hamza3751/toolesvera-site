@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image to PDF Converter — Toolesvera</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <h1>Image to PDF Converter</h1>
+  <p>Convert JPG, PNG, and WebP images to a downloadable A4 PDF in your browser.</p>
+  <input id="images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+  <button id="convert" type="button">Download PDF</button>
+  <p id="status"></p>
+
+  <script>
+    const input = document.getElementById('images');
+    const button = document.getElementById('convert');
+    const status = document.getElementById('status');
+
+    button.addEventListener('click', async () => {
+      const files = Array.from(input.files || []);
+      if (!files.length) {
+        status.textContent = 'Please select at least one image.';
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = dataUrl;
+        });
+
+        if (i > 0) pdf.addPage();
+        const ratio = Math.min((pageW - margin * 2) / img.width, (pageH - margin * 2) / img.height);
+        const w = img.width * ratio;
+        const h = img.height * ratio;
+        const x = (pageW - w) / 2;
+        const y = (pageH - h) / 2;
+        pdf.addImage(dataUrl, 'JPEG', x, y, w, h);
+      }
+
+      pdf.save('toolesvera-images.pdf');
+      status.textContent = 'PDF downloaded.';
+    });
+  </script>
+</body>
+</html>
